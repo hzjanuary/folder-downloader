@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Folder Downloader — Tải thư mục OneDrive offline</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d4ed8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/%3E%3Cpath d='M12 10v6'/%3E%3Cpath d='m9.5 13.5 2.5 2.5 2.5-2.5'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            <path d="M12 10v6" />
+            <path d="m9.5 13.5 2.5 2.5 2.5-2.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>Folder Downloader</h1>
+          <p class="subtitle">Tải toàn bộ thư mục OneDrive / SharePoint giữ nguyên cấu trúc để dùng offline</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="browse-pill" class="conn-badge" role="status" aria-live="polite">
+          <span class="conn-label">Đang kiểm tra browse...</span>
+        </div>
+        <button id="btn-refresh" type="button" class="btn btn-secondary">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <path d="M21 3v6h-6" />
+          </svg>
+          <span>Làm mới tab</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="alert-banner" class="alert-banner hidden" role="alert"></div>
+
+    <main class="workspace">
+      <!-- Left column: Controls -->
+      <section class="panel config-panel" aria-label="Cấu hình tải thư mục">
+        <div class="panel-head">
+          <h2>1. Chọn nguồn OneDrive</h2>
+          <div class="segmented" role="tablist" aria-label="Cách chọn nguồn">
+            <button type="button" class="seg-btn active" data-mode="tab" role="tab" aria-selected="true">Tab đang mở</button>
+            <button type="button" class="seg-btn" data-mode="url" role="tab" aria-selected="false">Dán link thư mục</button>
+          </div>
+        </div>
+
+        <!-- Mode: Open tab -->
+        <div id="source-tab-box" class="source-box">
+          <div id="tabs-list" class="tabs-list" aria-live="polite">
+            <p class="muted-empty">Đang quét các tab trình duyệt đã kết nối với extension browse...</p>
+          </div>
+          <p class="field-hint">
+            Mở thư mục OneDrive trên trình duyệt Brave rồi bấm icon <strong>browse</strong> để chia sẻ tab (lend), hoặc chuyển sang mục <strong>Dán link thư mục</strong>.
+          </p>
+        </div>
+
+        <!-- Mode: Paste URL -->
+        <div id="source-url-box" class="source-box hidden">
+          <label class="field-label" for="input-url">Link thư mục OneDrive / SharePoint</label>
+          <div class="input-row">
+            <input
+              id="input-url"
+              type="url"
+              class="input"
+              placeholder="https://...sharepoint.com/personal/.../onedrive.aspx?...&id=%2Fpersonal%2F..."
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button id="btn-paste-url" type="button" class="btn btn-secondary">Dán</button>
+          </div>
+          <label class="check-row">
+            <input id="chk-keep-open" type="checkbox" />
+            <span>Giữ tab OneDrive lại sau khi tải xong</span>
+          </label>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="panel-head">
+          <h2>2. Nơi lưu trên máy</h2>
+        </div>
+        <label class="field-label" for="input-out">Thư mục đích</label>
+        <div class="input-row">
+          <input id="input-out" type="text" class="input mono" spellcheck="false" />
+          <button id="btn-pick-folder" type="button" class="btn btn-secondary">Chọn...</button>
+          <button id="btn-open-out" type="button" class="btn btn-secondary" title="Mở trong Windows Explorer">Mở</button>
+        </div>
+        <p class="field-hint">File tải về sẽ nằm gọn trong thư mục con mang tên thư mục OneDrive. Chạy lại sẽ tự bỏ qua file đã tải đủ.</p>
+
+        <hr class="divider" />
+
+        <details class="advanced-box" id="advanced-details">
+          <summary class="advanced-summary">
+            <span>Tùy chọn lọc &amp; tốc độ (tùy chọn)</span>
+            <svg class="icon chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </summary>
+
+          <div class="advanced-grid">
+            <div>
+              <label class="field-label" for="input-match">Chỉ tải file khớp từ khóa / regex</label>
+              <input id="input-match" type="text" class="input" placeholder="Ví dụ: Slides hoặc \.pdf$" />
+              <div class="quick-chips" aria-label="Gợi ý lọc nhanh">
+                <button type="button" class="chip" data-match="Slides">Slides</button>
+                <button type="button" class="chip" data-match="Material">Material</button>
+                <button type="button" class="chip" data-match="Homework">Homework</button>
+                <button type="button" class="chip" data-match="">Xóa lọc</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="field-label" for="input-exclude">Bỏ qua file khớp từ khóa / regex</label>
+              <input id="input-exclude" type="text" class="input" placeholder="Ví dụ: Homework|Video" />
+            </div>
+
+            <div class="inline-options">
+              <div class="delay-field">
+                <label class="field-label" for="select-delay">Độ trễ giữa 2 file</label>
+                <select id="select-delay" class="input">
+                  <option value="250" selected>250 ms (mặc định)</option>
+                  <option value="500">500 ms (ổn định hơn)</option>
+                  <option value="1000">1000 ms (tránh lỗi 429)</option>
+                  <option value="0">0 ms (nhanh nhất)</option>
+                </select>
+              </div>
+              <label class="check-row check-inline">
+                <input id="chk-force" type="checkbox" />
+                <span>Tải đè cả file đã có sẵn</span>
+              </label>
+            </div>
+          </div>
+        </details>
+
+        <div class="action-bar">
+          <button id="btn-download" type="button" class="btn btn-primary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12" />
+              <path d="m7 10 5 5 5-5" />
+              <path d="M5 21h14" />
+            </svg>
+            <span>Bắt đầu tải thư mục</span>
+          </button>
+          <button id="btn-preview" type="button" class="btn btn-secondary">
+            <span>Xem trước file</span>
+          </button>
+          <button id="btn-stop" type="button" class="btn btn-danger hidden">
+            <span>Dừng tải</span>
+          </button>
+        </div>
+
+        <p class="policy-note">
+          Lưu ý: Tool chỉ tải những file tài khoản của bạn được phép tải xuống. Các file bị chủ sở hữu đặt chế độ chỉ xem (HTTP 403) sẽ được ghi rõ vào danh sách riêng và bỏ qua.
+        </p>
+      </section>
+
+      <!-- Right column: Live status, results & history -->
+      <section class="panel status-panel" aria-label="Tiến độ và kết quả">
+        <div class="panel-head">
+          <div>
+            <h2 id="run-title">Sẵn sàng tải</h2>
+            <p id="run-meta" class="subtitle">Chọn tab OneDrive hoặc dán link bên trái để bắt đầu.</p>
+          </div>
+          <div class="head-buttons">
+            <button id="btn-open-dest" type="button" class="btn btn-secondary btn-sm hidden">Mở thư mục đã tải</button>
+            <button id="btn-open-blocked" type="button" class="btn btn-secondary btn-sm hidden">Xem danh sách bị chặn</button>
+          </div>
+        </div>
+
+        <div class="progress-wrap" aria-label="Tiến độ tải">
+          <div class="progress-head">
+            <span id="progress-label">Chưa có tiến trình</span>
+            <span id="progress-pct" class="mono">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-fill" style="transform: scaleX(0);"></div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-label">Tải mới</span>
+            <strong id="stat-downloaded" class="stat-value ok">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Đã có sẵn</span>
+            <strong id="stat-cached" class="stat-value">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Bị chặn 403</span>
+            <strong id="stat-blocked" class="stat-value warn">0</strong>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Lỗi</span>
+            <strong id="stat-failed" class="stat-value err">0</strong>
+          </div>
+        </div>
+
+        <div class="view-tabs" role="tablist" aria-label="Chế độ xem chi tiết">
+          <button type="button" class="view-tab active" data-view="files" role="tab" aria-selected="true">Danh sách file</button>
+          <button type="button" class="view-tab" data-view="logs" role="tab" aria-selected="false">Nhật ký chi tiết</button>
+          <button type="button" class="view-tab" data-view="history" role="tab" aria-selected="false">Lịch sử đã tải</button>
+        </div>
+
+        <!-- Files view -->
+        <div id="view-files" class="view-pane">
+          <div class="filter-bar">
+            <div class="filter-pills">
+              <button type="button" class="pill active" data-filter="all">Tất cả</button>
+              <button type="button" class="pill" data-filter="downloaded">Đã tải</button>
+              <button type="button" class="pill" data-filter="cached">Đã có</button>
+              <button type="button" class="pill" data-filter="blocked">Bị chặn 403</button>
+              <button type="button" class="pill" data-filter="failed">Lỗi</button>
+            </div>
+            <input id="file-search" type="search" class="input input-sm" placeholder="Tìm nhanh tên file..." />
+          </div>
+
+          <div class="table-scroll">
+            <table class="file-table">
+              <thead>
+                <tr>
+                  <th>Đường dẫn file</th>
+                  <th class="col-size">Dung lượng</th>
+                  <th class="col-status">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="files-tbody">
+                <tr>
+                  <td colspan="3" class="empty-cell">Chưa có danh sách file. Hãy bấm <strong>Xem trước file</strong> hoặc <strong>Bắt đầu tải thư mục</strong>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Logs view -->
+        <div id="view-logs" class="view-pane hidden">
+          <div class="log-toolbar">
+            <span class="field-hint">Luồng nhật ký trực tiếp từ <code>mpass-dl.mjs</code></span>
+            <button id="btn-copy-log" type="button" class="btn btn-secondary btn-sm">Sao chép nhật ký</button>
+          </div>
+          <pre id="log-output" class="log-console">Sẵn sàng nhận nhật ký...</pre>
+        </div>
+
+        <!-- History view -->
+        <div id="view-history" class="view-pane hidden">
+          <div id="history-list" class="history-list">
+            <p class="muted-empty">Chưa có lịch sử tải nào trong thư mục đích.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

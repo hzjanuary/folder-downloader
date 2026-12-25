@@ -1,0 +1,12 @@
+# Downloaded files & local run manifests (private user data)
+downloads/
+_mpass-logs/
+*.mpass-part
+
+# OS / editor / temporary artifacts
+.DS_Store
+Thumbs.db
+node_modules/
+*.log
+_qa_*.png
+_qa_*.jpg

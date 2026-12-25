@@ -1,0 +1,14 @@
+{
+  "name": "folder-downloader",
+  "version": "1.1.0",
+  "description": "Công cụ tải toàn bộ thư mục OneDrive/SharePoint về máy dùng offline — hỗ trợ giao diện web cục bộ và CLI (0 dependencies).",
+  "type": "module",
+  "scripts": {
+    "ui": "node ui-server.mjs",
+    "cli": "node mpass-dl.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
